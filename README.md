@@ -9,12 +9,14 @@ No build step, no dependencies, no server. It is one `index.html` plus a few sma
 ## What it does
 
 - **Nodes** with types, colours, groups, a badge, and per-node appearance (background and text colour, alignment, bold / italic / underline).
+- **Rich text:** select part of a node's or note's text while editing and press Ctrl+B / I / U (or use the small B I U bar above the text box) to make just those characters bold, italic or underlined. You see the formatting as you edit, and anything you type, including a literal `<b>`, stays exactly as typed.
 - **Notes** (floating text) and **images** (drop, paste or add; crop, resize, rotate, name them, and give them a border with its own thickness, colour and line type).
 - **Wires** that are curved or straight, with labels, custom colours, pins to reshape them, and an in / out port on every side of a node.
 - **Selection tools** for nodes, notes, images, wires and groups, plus a *Filter selection* button for dropping items from a selection.
-- **Bulk create** (one node per line), **find & replace** across node names, properties and notes, undo / redo.
+- **Bulk create** (one node per line), **find & replace** across node names, properties and notes (use `\n` for a line break; a line left empty by a replacement is removed), undo / redo.
 - **PNG export** with four layouts (whole graph, selection only, selection highlighted in its group, selection highlighted in the whole graph), an optional legend and a transparent background. Save the file or copy the image to the clipboard.
 - **Projects** stored in your browser, with JSON import / export.
+- **Version history** for every project: automatic versions as you work, named versions on demand, restore to any version (your current state is kept first) and export any version as JSON. Open it with **History** on a project row.
 - **GitHub sync**, per project (see below).
 
 Press **?** in the app for the full list of shortcuts.
@@ -59,7 +61,7 @@ Everyone who collaborates needs write access to the repository and their own tok
 
 ## Your data
 
-Projects live in your browser's local storage, per browser and per site address. Clearing site data removes them, so use **Projects → Export** for a backup, or turn on GitHub sync. Nothing is sent anywhere unless you switch sync on, and then it goes only to the repository you chose.
+Projects and their version history live in your browser's local storage, per browser and per site address. Clearing site data removes them, so use **Projects → Export** for a backup, or turn on GitHub sync. Nothing is sent anywhere unless you switch sync on, and then it goes only to the repository you chose.
 
 ## Files
 

@@ -151,7 +151,7 @@ function loadImgs(d){d.nodes.forEach(n=>{if(n.kind==="image"&&n.img&&!IMG.has(n.
 const PIX="federationGraph.projects",PD=id=>"federationGraph.p."+id;let closePM=null;
 S.pj={cur:"",list:[]};
 function pjWrite(){try{localStorage.setItem(PIX,JSON.stringify(S.pj))}catch(e){note("Storage full or unavailable · export your project to keep it")}}
-function pjStore(id,d){d.nodes.forEach(n=>{if(n.kind==="image"&&n.img)storeImg(n.img)});try{localStorage.setItem(PD(id),JSON.stringify({nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||""}));return true}catch(e){note("Storage full or unavailable · export your project to keep it");return false}}
+function pjStore(id,d){d.nodes.forEach(n=>{if(n.kind==="image"&&n.img)storeImg(n.img)});try{localStorage.setItem(PD(id),JSON.stringify({nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||"",rtv:2}));return true}catch(e){note("Storage full or unavailable · export your project to keep it");return false}}
 function pjData(id){try{const r=norm(Object.assign({schema:"federation-graph"},JSON.parse(localStorage.getItem(PD(id)))));if(r.d)loadImgs(r.d);return r.d||null}catch(e){return null}}
 function pjNew(name,d){const id=uid();S.pj.list.push({id,name,t:Date.now()});pjStore(id,d);pjWrite();return id}
 const curName=()=>(S.pj.list.find(p=>p.id===S.pj.cur)||{}).name||"federation-graph";
@@ -162,7 +162,7 @@ function hist(){const cur=snap();if(H.last===null){H.last=cur;return false}if(cu
 const now=Date.now(),typing=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||""),coal=typing&&H.ty&&now-H.t<1000&&H.u.length;
 if(!coal){H.u.push(H.last);if(H.u.length>100)H.u.shift();let tot=0;H.u.forEach(x=>{tot+=x.length});while(H.u.length>20&&tot>48e6)tot-=H.u.shift().length}H.t=now;H.ty=typing;H.last=cur;H.r=[];return true}
 function updUndo(){const u=$("bUndo"),r=$("bRedo");if(u)u.disabled=!H.u.length;if(r)r.disabled=!H.r.length}
-function persist(touch){pjStore(S.pj.cur,S.d);const m=S.pj.list.find(p=>p.id===S.pj.cur);if(m&&touch){m.t=Date.now();if(m.gh){m.dirty=true;m.v=(m.v||0)+1;ghQueue(m.id);updProj()}}pjWrite()}
+function persist(touch){pjStore(S.pj.cur,S.d);const m=S.pj.list.find(p=>p.id===S.pj.cur);if(m&&touch){m.t=Date.now();if(m.gh){m.dirty=true;m.v=(m.v||0)+1;ghQueue(m.id);updProj()}vhAuto(m.id)}pjWrite()}
 function save(){prune();persist(hist());updUndo()}
 function histApply(str,msg){S.d=JSON.parse(str);S.editL=null;S.from=null;H.ty=false;if(S.sel&&!N(S.sel))S.sel=null;if(S.selL&&!S.d.links.some(l=>l.id===S.selL))S.selL=null;
 S.ms=new Set([...S.ms].filter(id=>N(id)));persist(true);render();note(msg)}
@@ -171,7 +171,7 @@ function redo(){if(!H.r.length)return;H.u.push(H.last);H.last=H.r.pop();histAppl
 function norm(o){if(!o||o.schema!=="federation-graph"||!Array.isArray(o.nodes)||!Array.isArray(o.links))return{err:"Not a federation-graph file (needs schema, nodes[], links[])."};
 const str=v=>v==null?"":String(v),num=v=>isFinite(Number(v))?Number(v):0,ids=new Set;
 const gids=new Set,groups=(Array.isArray(o.groups)?o.groups:[]).filter(g=>g&&g.id!=null&&!gids.has(str(g.id))&&gids.add(str(g.id))).map(g=>({id:str(g.id),name:str(g.name)||"Group",color:/^#[0-9a-f]{6}$/i.test(str(g.color))?str(g.color):"",...(g.pid!=null&&str(g.pid)!==""?{pid:str(g.pid)}:{}),...(g.fill!=null&&g.fill!==""&&[0,1,2,3].includes(+g.fill)?{fill:+g.fill}:{}),...(g.line==="solid"||g.line==="none"?{line:g.line}:{})}));
-const nodes=o.nodes.filter(n=>n&&n.id!=null&&!ids.has(str(n.id))&&ids.add(str(n.id))).map(n=>({id:str(n.id),name:str(n.name)||"Untitled",type:str(n.type)||"model",marker:MARKS.includes(str(n.marker))?str(n.marker):"auto",color:/^#[0-9a-f]{6}$/i.test(str(n.color))?str(n.color):"",x:num(n.x),y:num(n.y),notes:str(n.notes),...(n.kind?{}:nsSp(n)),...(gids.has(str(n.gid))?{gid:str(n.gid)}:{}),props:Array.isArray(n.props)?n.props.filter(Array.isArray).map(p=>[str(p[0]),str(p[1])]):[],...(n.kind==="image"?(()=>{const cl=(v,a,b,d)=>v!=null&&v!==""&&isFinite(+v)?Math.max(a,Math.min(b,+v)):d,cx=cl(n.cx,0,.95,0),cy=cl(n.cy,0,.95,0);return{kind:"image",img:/^[A-Za-z0-9_-]{4,40}$/.test(str(n.img))?str(n.img):"",nw:Math.round(cl(n.nw,1,20000,100)),nh:Math.round(cl(n.nh,1,20000,100)),w:cl(n.w,24,8000,200),cx,cy,cw:Math.min(cl(n.cw,.05,1,1),1-cx),ch:Math.min(cl(n.ch,.05,1,1),1-cy),...(isFinite(+n.rot)&&+n.rot!==0?{rot:Math.max(-180,Math.min(180,Math.round(+n.rot*10)/10))}:{}),...ibSp(n)}})():{}),...(n.kind==="note"?{kind:"note",...(isFinite(+n.fs)&&+n.fs>=8&&+n.fs<=200?{fs:Math.round(+n.fs)}:{}),...(n.ta==="c"||n.ta==="r"?{ta:n.ta}:{}),...(n.fb===true?{fb:true}:{}),...(n.fi===true?{fi:true}:{}),...(n.fu===true?{fu:true}:{}),...(n.ff==="serif"||n.ff==="mono"?{ff:n.ff}:{}),...(n.card===true?{card:true,...(/^#[0-9a-f]{6}$/i.test(str(n.bg))?{bg:str(n.bg)}:{}),...(n.bd==="none"?{bd:"none"}:{}),...(isFinite(+n.rd)&&n.rd!==""&&n.rd!=null&&+n.rd>=0&&+n.rd<=60&&+n.rd!==8?{rd:+n.rd}:{}),...(isFinite(+n.ba)&&n.ba!==""&&n.ba!=null&&+n.ba>=.1&&+n.ba<1?{ba:+n.ba}:{})}:{})}:{})}));
+const nodes=o.nodes.filter(n=>n&&n.id!=null&&!ids.has(str(n.id))&&ids.add(str(n.id))).map(n=>({id:str(n.id),name:(o.rtv===2?str(n.name):legacyMarks(str(n.name)))||"Untitled",type:str(n.type)||"model",marker:MARKS.includes(str(n.marker))?str(n.marker):"auto",color:/^#[0-9a-f]{6}$/i.test(str(n.color))?str(n.color):"",x:num(n.x),y:num(n.y),notes:str(n.notes),...(n.kind?{}:nsSp(n)),...(gids.has(str(n.gid))?{gid:str(n.gid)}:{}),props:Array.isArray(n.props)?n.props.filter(Array.isArray).map(p=>[str(p[0]),str(p[1])]):[],...(n.kind==="image"?(()=>{const cl=(v,a,b,d)=>v!=null&&v!==""&&isFinite(+v)?Math.max(a,Math.min(b,+v)):d,cx=cl(n.cx,0,.95,0),cy=cl(n.cy,0,.95,0);return{kind:"image",img:/^[A-Za-z0-9_-]{4,40}$/.test(str(n.img))?str(n.img):"",nw:Math.round(cl(n.nw,1,20000,100)),nh:Math.round(cl(n.nh,1,20000,100)),w:cl(n.w,24,8000,200),cx,cy,cw:Math.min(cl(n.cw,.05,1,1),1-cx),ch:Math.min(cl(n.ch,.05,1,1),1-cy),...(isFinite(+n.rot)&&+n.rot!==0?{rot:Math.max(-180,Math.min(180,Math.round(+n.rot*10)/10))}:{}),...ibSp(n)}})():{}),...(n.kind==="note"?{kind:"note",...(isFinite(+n.fs)&&+n.fs>=8&&+n.fs<=200?{fs:Math.round(+n.fs)}:{}),...(n.ta==="c"||n.ta==="r"?{ta:n.ta}:{}),...(n.fb===true?{fb:true}:{}),...(n.fi===true?{fi:true}:{}),...(n.fu===true?{fu:true}:{}),...(n.ff==="serif"||n.ff==="mono"?{ff:n.ff}:{}),...(n.card===true?{card:true,...(/^#[0-9a-f]{6}$/i.test(str(n.bg))?{bg:str(n.bg)}:{}),...(n.bd==="none"?{bd:"none"}:{}),...(isFinite(+n.rd)&&n.rd!==""&&n.rd!=null&&+n.rd>=0&&+n.rd<=60&&+n.rd!==8?{rd:+n.rd}:{}),...(isFinite(+n.ba)&&n.ba!==""&&n.ba!=null&&+n.ba>=.1&&+n.ba<1?{ba:+n.ba}:{})}:{})}:{})}));
 const all=o.links.length,links=o.links.filter(l=>l&&ids.has(str(l.from))&&ids.has(str(l.to))&&l.from!==l.to).map(l=>({id:uid(),from:str(l.from),to:str(l.to),label:str(l.label),style:LS.includes(str(l.style))?str(l.style):"solid",...(l.noArrow===true?{noArrow:true}:{}),...(/^[lrtb]$/.test(str(l.fp))?{fp:str(l.fp)}:{}),...(/^[lrtb]$/.test(str(l.tp))?{tp:str(l.tp)}:{}),...pinSp(l),...colSp(l)}));
 if(o.imgs&&typeof o.imgs==="object")for(const k in o.imgs)if(/^[A-Za-z0-9_-]{4,40}$/.test(k)&&IMGRE.test(String(o.imgs[k])))IMG.set(k,String(o.imgs[k]));
 const torder=Array.isArray(o.torder)?o.torder.map(str).filter((t,i,a)=>a.indexOf(t)===i):[];const tcol={};if(o.tcol&&typeof o.tcol==="object")for(const k in o.tcol)if(/^#[0-9a-f]{6}$/i.test(str(o.tcol[k])))tcol[k]=str(o.tcol[k]);
@@ -181,7 +181,7 @@ function load(){let ix=null;try{const o=JSON.parse(localStorage.getItem(PIX));if
 if(ix){S.pj=ix;const m=S.pj.list.find(p=>p.id===S.pj.cur)||S.pj.list[0];const d=m&&pjData(m.id);if(d){S.pj.cur=m.id;return d}}
 let d=null;try{const r=norm(Object.assign({schema:"federation-graph"},JSON.parse(localStorage.getItem(KEY))));if(r.d)d=r.d}catch(e){}
 d=d||sample();S.pj={cur:"",list:ix?ix.list:[]};const id=pjNew(ix?"Recovered project":"My project",d);S.pj.cur=id;pjWrite();return d}
-function pjOpen(id,d){d=d||pjData(id);if(!d){tell("Couldn't read that project from browser storage.");return}S.pj.cur=id;pjWrite();S.d=d;H.u=[];H.r=[];H.last=snap();H.ty=false;S.sel=null;S.ms=new Set();S.selL=null;S.editL=null;S.view="node";fit();render();if(typeof ghOk==="function"&&ghOk())setTimeout(()=>{GETAG="";ghTick()},300)}
+function pjOpen(id,d){d=d||pjData(id);if(!d){tell("Couldn't read that project from browser storage.");return}S.pj.cur=id;pjWrite();S.d=d;H.u=[];H.r=[];H.last=snap();H.ty=false;S.sel=null;S.ms=new Set();S.selL=null;S.editL=null;S.view="node";fit();render();try{if(!vhLoad(id).length)vhSnap(id,"Opened",true)}catch(e){}if(typeof ghOk==="function"&&ghOk())setTimeout(()=>{GETAG="";ghTick()},300)}
 function dlJson(name,d){const u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"})),a=h("a",{href:u,download:(name||"federation-graph").replace(/[^\w\- ]+/g,"_")+".json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function openSettings(){if($("pm"))return;const prev=document.activeElement;
 const close=()=>{document.removeEventListener("keydown",kh,true);ov.remove();if(prev&&prev.focus)prev.focus()};
@@ -251,17 +251,17 @@ if(j.content&&j.encoding==="base64")text=unb64(j.content);else{const r2=await gh
 const MIME={png:"png",jpg:"jpeg",jpeg:"jpeg",webp:"webp",gif:"gif"};
 async function ghPullImgs(imgf){for(const[k,f]of Object.entries(imgf||{})){if(IMG.has(k))continue;loadImgs({nodes:[{kind:"image",img:k}]});if(IMG.has(k))continue;
 try{const r=await ghReq(ghDir()+"/img/"+f,{raw:true,q:ghRef()});if(!r.ok)continue;const b=await r.blob(),mime=MIME[(f.split(".").pop()||"").toLowerCase()]||"png",u=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=()=>res("");fr.readAsDataURL(b)}),v=u.replace(/^data:[^;,]*;/,"data:image/"+mime+";");if(IMGRE.test(v)){IMG.set(k,v);storeImg(k)}}catch(e){}}}
-function ghApply(id,d){loadImgs(d);pjStore(id,d);if(id===S.pj.cur){S.d=d;H.u=[];H.r=[];H.last=snap();H.ty=false;S.sel=null;S.ms=new Set();S.selL=null;S.editL=null;render();updUndo()}const m=pjMeta(id);if(m)m.t=Date.now();pjWrite()}
+function ghApply(id,d){loadImgs(d);try{vhSnap(id,"Before loading the GitHub version",true)}catch(e){}pjStore(id,d);if(id===S.pj.cur){S.d=d;H.u=[];H.r=[];H.last=snap();H.ty=false;S.sel=null;S.ms=new Set();S.selL=null;S.editL=null;render();updUndo()}const m=pjMeta(id);if(m)m.t=Date.now();pjWrite()}
 const ghQueue=id=>{if(!S.autoSync)return;clearTimeout(GQ[id]);GQ[id]=setTimeout(()=>ghPush(id),4000)};
 async function ghPush(id,force){const m=pjMeta(id);if(!m||!m.gh||!ghOk())return;if(GBUSY[id]){ghQueue(id);return}GBUSY[id]=1;gst(id,"saving");const v0=m.v||0,path=ghDir()+"/"+id+".json";
 try{const d=id===S.pj.cur?S.d:pjData(id);if(!d)throw new Error("Project data is unreadable");m.gi=m.gi||[];const imgf={};
 for(const n of d.nodes){if(n.kind!=="image"||!n.img||imgf[n.img]||!IMG.has(n.img))continue;const mm=/^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(IMG.get(n.img));if(!mm)continue;const fn=n.img.replace(/[^\w-]/g,"_")+"."+(mm[1]==="jpeg"?"jpg":mm[1]);imgf[n.img]=fn;
 if(!m.gi.includes(n.img)){const r=await ghReq(ghDir()+"/img/"+fn,{method:"PUT",body:{message:"Add image",content:mm[2],branch:GHC.branch||"main"}});if(r.ok||r.status===422)m.gi.push(n.img);else throw new Error(await ghErr(r))}}
 if(force){const f=await ghGetFile(path);m.sha=f?f.sha:null}
-const body=JSON.stringify({schema:"federation-graph",version:1,id,name:m.name,nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||"",imgf}),
+const body=JSON.stringify({schema:"federation-graph",version:1,id,name:m.name,nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||"",rtv:2,imgf}),
 r=await ghReq(path,{method:"PUT",body:Object.assign({message:"Update "+m.name,content:b64(body),branch:GHC.branch||"main"},m.sha?{sha:m.sha}:{})});
 if(r.status===409||r.status===422){gst(id,"conflict");if(id===S.pj.cur&&!$("pm")&&!$("mdl"))ghConflict(id);return}
-if(!r.ok)throw new Error(await ghErr(r));const j=await r.json();m.sha=j.content.sha;m.rv=Date.now();if((m.v||0)===v0)m.dirty=false;else ghQueue(id);GETAG="";pjWrite();gst(id,"synced")}
+if(!r.ok)throw new Error(await ghErr(r));const j=await r.json();m.sha=j.content.sha;m.rv=Date.now();try{vhSnap(id,"Saved to GitHub",false)}catch(e){}if((m.v||0)===v0)m.dirty=false;else ghQueue(id);GETAG="";pjWrite();gst(id,"synced")}
 catch(e){gst(id,"error",e.message||String(e))}finally{GBUSY[id]=0}}
 async function ghPull(id){const m=pjMeta(id);if(!m||!ghOk())return;GBUSY[id]=1;gst(id,"saving","Loading…");
 try{const f=await ghGetFile(ghDir()+"/"+id+".json");if(!f)throw new Error("This project isn't on GitHub yet");const o=JSON.parse(f.text),r=norm(o);if(!r.d)throw new Error("The file on GitHub is unreadable");await ghPullImgs(o.imgf);
@@ -271,7 +271,7 @@ async function ghTick(){if(!ghOk()||ghTick.b||!S.pj.list.some(p=>p.gh))return;co
 try{const r=await ghReq(ghDir(),{q:ghRef(),h:GETAG?{"If-None-Match":GETAG}:{}});if(r.status===304||r.status===404)return;if(!r.ok)throw new Error(await ghErr(r));GETAG=r.headers.get("ETag")||"";const by={};(await r.json()).forEach(x=>{if(x.type==="file")by[x.name]=x.sha});
 S.pj.list.filter(p=>p.gh).forEach(m=>{const sha=by[m.id+".json"];if(!sha||sha===m.sha||GBUSY[m.id])return;
 if(m.dirty){if((GST[m.id]||{}).s!=="conflict"){gst(m.id,"conflict");if(S.autoSync&&m.id===S.pj.cur&&!$("pm")&&!$("mdl"))ghConflict(m.id)}}else if(S.autoSync)ghPull(m.id);else if((GST[m.id]||{}).s!=="behind")gst(m.id,"behind")})}catch(e){}finally{ghTick.b=0}}
-setInterval(()=>{if(S.autoSync)ghTick()},25000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)ghTick()});setTimeout(ghTick,2500);
+setInterval(()=>{if(S.autoSync)ghTick()},25000);document.addEventListener("visibilitychange",()=>{if(document.hidden){try{vhSnap(S.pj.cur,"",true)}catch(e){}}else ghTick()});setTimeout(ghTick,2500);setTimeout(()=>{try{if(!vhLoad(S.pj.cur).length)vhSnap(S.pj.cur,"Opened",true)}catch(e){}},1500);
 const ghWhen=t=>new Date(t).toLocaleTimeString(undefined,{timeStyle:"short"}),
 ghLine=m=>{const g=GST[m.id]||{};return g.s==="saving"?"Working…":g.s==="conflict"?"⚠ Others changed it":g.s==="error"?"⚠ "+g.msg:g.s==="behind"?"⬇ Newer version on GitHub":m.dirty?(m.rv?"Changes not saved to GitHub":"Not saved to GitHub yet"):m.rv?"In sync · "+ghWhen(m.rv):"Not saved to GitHub yet"};
 function ghConflict(id,host,back){const m=pjMeta(id);if(!m)return;let ov=null;if(!host){if($("pm"))return;host=h("div",{cls:"box",style:"width:min(480px,94vw)"});ov=h("div",{id:"pm",role:"dialog","aria-modal":"true","aria-label":"Resolve sync conflict"},host);ov.addEventListener("pointerdown",e=>{if(e.target===ov)ov.remove()});document.body.append(ov);back=()=>ov.remove()}
@@ -294,6 +294,34 @@ const load=async it=>{const r2=norm(it.o);if(!r2.d)return;await ghPullImgs(it.o.
 host.replaceChildren(h("b",{style:"font-size:15px"},"Load from GitHub"),h("p",{cls:"mu",style:"font-size:12px;margin:8px 0 10px"},items.length?"Projects in the repository that you don't have yet:":"Nothing new · every project in the repository is already in your list."),
 ...items.map(it=>h("div",{cls:"kv",style:"align-items:center"},h("span",{style:"flex:1"},String(it.o.name||it.id)+" · "+((it.o.nodes||[]).length)+" nodes"),h("button",{on:{click:()=>load(it)}},"Load"))),h("div",{style:"display:flex;justify-content:flex-end;margin-top:12px"},h("button",{on:{click:back}},"Back")))}
 catch(e){host.replaceChildren(h("b",{style:"font-size:15px"},"Load from GitHub"),h("p",{style:"color:var(--dg,#ef7b7b);font-size:13px"},"⚠ "+(e.message||e)),h("button",{on:{click:back}},"Back"))}}
+// ===== version history (per project, kept in this browser) =====
+const VHK=id=>"federationGraph.vh."+id,VH_MAX=40,VH_CHARS=2500000,VH_EVERY=5*60*1000,VH_LAST={};
+const vhLoad=id=>{try{const a=JSON.parse(localStorage.getItem(VHK(id)));return Array.isArray(a)?a:[]}catch(e){return[]}},
+vhSlim=d=>JSON.stringify({nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||""}),
+vhName=v=>v.n||(v.a?"Automatic version":"Version"),
+vhWhen=t=>new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+function vhStore(id,a){const evict=()=>{let i=a.findIndex(v=>v.a);if(i<0)i=0;a.splice(i,1)};while(a.length>VH_MAX||(a.length>1&&a.reduce((t,v)=>t+v.s.length,0)>VH_CHARS))evict();
+for(;;){try{localStorage.setItem(VHK(id),JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;evict()}}}
+function vhSnap(id,label,auto,force){const m=pjMeta(id);if(!m)return false;const d=id===S.pj.cur?S.d:pjData(id);if(!d||!d.nodes)return false;const sn=vhSlim(d),a=vhLoad(id),last=a[a.length-1];
+if(last&&last.s===sn){if(force&&label&&!auto){last.n=label;last.a=false;vhStore(id,a);return true}return false}
+a.push({i:uid(),t:Date.now(),n:label||"",a:!!auto,s:sn,nn:d.nodes.length,nl:d.links.length});vhStore(id,a);VH_LAST[id]=Date.now();return true}
+function vhAuto(id){if(VH_LAST[id]===undefined){const a=vhLoad(id);VH_LAST[id]=a.length?a[a.length-1].t:0}if(Date.now()-VH_LAST[id]<VH_EVERY)return;try{vhSnap(id,"",true)}catch(e){}}
+function vhRestore(id,v){const r=norm(Object.assign({schema:"federation-graph",rtv:2},JSON.parse(v.s)));if(!r.d)return false;vhSnap(id,"Before restoring “"+vhName(v)+"”",true,true);const m=pjMeta(id);loadImgs(r.d);
+if(id===S.pj.cur){S.d=r.d;S.sel=null;S.ms=new Set();S.selL=null;S.wl=new Set();S.selG=null;S.gl=new Set();save();render()}else{pjStore(id,r.d);if(m){m.t=Date.now();if(m.gh){m.dirty=true;m.v=(m.v||0)+1;ghQueue(m.id)}}pjWrite()}return true}
+function vhExport(id,v){const m=pjMeta(id),r=norm(Object.assign({schema:"federation-graph",rtv:2},JSON.parse(v.s)));if(!m||!r.d)return;const d=r.d;
+dlJson(m.name+" "+new Date(v.t).toISOString().slice(0,16).replace(/[T:]/g,"-"),{schema:"federation-graph",version:1,nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||"",rtv:2,imgs:imgsFor(d)})}
+function vhView(id,host,back){const m=pjMeta(id);if(!m)return;
+const paint=()=>{const a=vhLoad(id).slice().reverse(),nm=h("input",{placeholder:"Name this version (optional)","aria-label":"Version name",maxlength:"80",style:"flex:1;margin:0"}),
+sv=h("button",{style:"background:var(--ac);color:var(--onAc);font-weight:600",on:{click:()=>{note(vhSnap(id,nm.value.trim(),false,true)?"Version saved":"Nothing has changed since the last version");paint()}}},"Save version"),
+row=v=>h("div",{style:"display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)"},
+h("div",{style:"flex:1;min-width:0"},h("div",{style:"font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",title:vhName(v)},vhName(v)),h("div",{cls:"mu",style:"font-size:11px"},vhWhen(v.t)+" · "+v.nn+" nodes · "+v.nl+" links"+(v.a?" · automatic":""))),
+h("button",{title:"Restore this version (the current state is saved as a version first)",on:{click:async()=>{if(!await ask("Restore “"+vhName(v)+"” from "+vhWhen(v.t)+"? Your current state is saved as a version first, so you can come back to it.",{ok:"Restore"}))return;if(vhRestore(id,v)){note("Restored · "+vhName(v));paint()}else note("This version could not be restored")}}},"Restore"),
+h("button",{title:"Download this version as a JSON file",on:{click:()=>vhExport(id,v)}},"Export"),
+h("button",{cls:"dg","aria-label":"Delete this version",title:"Delete this version",on:{click:async()=>{if(!await ask("Delete this version? This can't be undone.",{ok:"Delete",danger:true}))return;const l=vhLoad(id).filter(x=>x.i!==v.i);vhStore(id,l);paint()}}},"✕"));
+host.replaceChildren(h("div",{style:"display:flex;align-items:center;margin-bottom:4px"},h("b",{style:"font-size:15px;flex:1"},"Version history · "+m.name),h("button",{on:{click:back}},"Back")),
+h("p",{cls:"mu",style:"font-size:12px;line-height:1.5;margin:6px 0 10px"},"Versions are kept in this browser. One is saved automatically as you work (at most every 5 minutes), before a restore and when you save to GitHub. Restoring saves your current state first, so you can always go back."),
+h("div",{style:"display:flex;gap:6px;margin-bottom:10px"},nm,sv),
+h("div",{style:"max-height:46vh;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:0 10px"},...(a.length?a.map(row):[h("div",{cls:"mu",style:"padding:12px 0"},"No versions yet")])))};paint()}
 function openProjects(){if($("pm"))return;const prev=document.activeElement;let renaming=null,after=null,dragId=null,sub=false;
 const box=h("div",{cls:"box",style:"width:min(720px,94vw);max-height:86vh;overflow:auto"}),ov=h("div",{id:"pm",role:"dialog","aria-modal":"true","aria-label":"Project management"},box);
 const close=()=>{document.removeEventListener("keydown",kh,true);ov.remove();closePM=null;PJL=null;if(prev&&prev.focus)prev.focus()};closePM=close;
@@ -326,9 +354,10 @@ h("td",{cls:"mu",style:"width:16px;padding-right:0","aria-hidden":"true",title:"
 h("td",{style:"white-space:nowrap;text-align:right"},
 h("button",{on:{click:()=>{renaming=m.id;after=null;list()}}},"Rename")," ",
 h("button",{on:{click:()=>{if(d){pjNew(m.name+" (copy)",JSON.parse(JSON.stringify(d)));list()}}}},"Duplicate")," ",
-h("button",{on:{click:()=>{if(d)dlJson(m.name,{schema:"federation-graph",version:1,nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||"",imgs:imgsFor(d)})}}},"Export")," ",
+h("button",{title:"Version history of this project",on:{click:()=>{sub=true;vhView(m.id,box,()=>{sub=false;list()})}}},"History")," ",
+h("button",{on:{click:()=>{if(d)dlJson(m.name,{schema:"federation-graph",version:1,nodes:d.nodes,links:d.links,groups:d.groups||[],tcol:d.tcol||{},torder:d.torder||[],deftype:d.deftype||"",rtv:2,imgs:imgsFor(d)})}}},"Export")," ",
 h("button",{cls:"dg",on:{click:async()=>{if(!await ask("Delete project '"+m.name+"'? This can't be undone. Export it first if you may need it."+(m.gh?" The copy on GitHub is kept; use Load from GitHub to get it back.":""),{ok:"Delete",danger:true}))return;
-S.pj.list=S.pj.list.filter(p=>p.id!==m.id);try{localStorage.removeItem(PD(m.id))}catch(e){}
+S.pj.list=S.pj.list.filter(p=>p.id!==m.id);try{localStorage.removeItem(PD(m.id));localStorage.removeItem(VHK(m.id))}catch(e){}
 if(cur){const nx=S.pj.list.find(p=>pjData(p.id));if(nx)pjOpen(nx.id);else{const e0={nodes:[],links:[]};pjOpen(pjNew("My project",e0),e0)}}pjWrite();list()}}},"Delete")),gTd);return tr});
 box.append(h("table",{cls:"ct"},h("thead",null,h("tr",null,h("th",null,""),h("th",null,"Name"),h("th",null,"Contents"),h("th",null,"Last saved"),h("th",null,""),h("th",null,"GitHub"))),h("tbody",null,rows)),
 h("p",{cls:"mu",style:"font-size:11px;margin:12px 0 0"},"Click a project to open it. Drag rows to reorder. Projects save automatically in this browser; switch GitHub on for a project to also save it to your repository and share it with others. Export JSON to back one up."));
@@ -345,9 +374,12 @@ let T=TH.dark;
 function setTheme(t){S.theme=t;T=TH[t];document.documentElement.dataset.theme=t;}
 const mc=document.createElement("canvas").getContext("2d");
 // rich text: <b>bold</b> <i>italic</i> <u>underline</u> inside a node or note's text (can start on one line and end on another)
-const RT=new Map,strip=t=>String(t==null?"":t).replace(/<\/?[biu]>/gi,"");
-function rich(name){name=String(name);let v=RT.get(name);if(v)return v;let b=0,i=0,u=0;const L=[[]],re=/<(\/?)([biu])>/gi,push=t=>{t.split("\n").forEach((seg,k)=>{if(k)L.push([]);if(seg)L[L.length-1].push({t:seg,b,i,u})})};let last=0,m;
-while((m=re.exec(name))){push(name.slice(last,m.index));const on=m[1]?0:1,k=m[2].toLowerCase();if(k==="b")b=on;else if(k==="i")i=on;else u=on;last=re.lastIndex}push(name.slice(last));if(RT.size>3000)RT.clear();RT.set(name,L);return L}
+const RT=new Map,strip=t=>String(t==null?"":t).replace(/[\u2062-\u2064]/g,"");
+function rich(name){name=String(name);let v=RT.get(name);if(v)return v;let L;
+if(!/[\u2062-\u2064]/.test(name))L=name.split("\n").map(t=>t?[{t,b:0,i:0,u:0}]:[]);
+else{L=[[]];let b=0,i=0,u=0,buf="";const flush=()=>{if(buf){buf.split("\n").forEach((seg,k)=>{if(k)L.push([]);if(seg)L[L.length-1].push({t:seg,b,i,u})});buf=""}};
+for(const ch of name){if(ch==="\u2062"){flush();b^=1}else if(ch==="\u2063"){flush();i^=1}else if(ch==="\u2064"){flush();u^=1}else buf+=ch}flush()}
+if(RT.size>3000)RT.clear();RT.set(name,L);return L}
 const rw=l=>mc.measureText(l.map(r=>r.t).join("")).width+.08*l.filter(r=>r.b).reduce((a,r)=>a+mc.measureText(r.t).width,0),
 spans=(ln,x,y)=>ln.length?ln.map((r,k)=>{const a=k?{}:{x,y};if(r.b)a["font-weight"]=700;if(r.i)a["font-style"]="italic";if(r.u)a["text-decoration"]="underline";return s("tspan",a,r.t)}):[s("tspan",{x,y},"")];
 const LH=15,nlines=n=>rich(n.name).map(l=>l.map(r=>r.t).join(""));
@@ -692,10 +724,10 @@ inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.pre
 inp.addEventListener("blur",()=>end(true));
 document.body.append(inp);ED={end,key:o.key};inp.focus();inp.select();setTimeout(()=>{if(!fin&&document.activeElement!==inp){inp.focus();inp.select()}},0)}
 function renameNode(id){const n=N(id);if(!n)return;if(ED&&ED.key===id)return;if(ED)ED.end(true);
-const old=n.name,inp=h("textarea",{value:n.name,rows:"1",wrap:"off","aria-label":"Rename node (Shift+Enter for a new line, Ctrl+B / I / U to format)","data-rich":"1",spellcheck:"false",maxlength:"600"});
+const old=n.name,inp=richBox(n.name,"Rename node (Shift+Enter for a new line, Ctrl+B / I / U to format)");
 const place=()=>{const r=cv.getBoundingClientRect(),[a,b]=dim(n),k=S.k;Object.assign(inp.style,{position:"fixed",zIndex:30,left:(r.left+S.vx+(n.x-a)*k)+"px",top:(r.top+S.vy+(n.y-b)*k)+"px",width:2*a*k+"px",height:2*b*k+"px",fontSize:12*k+"px",fontWeight:n.type==="group"?600:400,padding:9.5*k+"px "+30*k+"px 0",margin:0,textAlign:"center",resize:"none",overflow:"hidden",whiteSpace:"pre",fontFamily:"inherit",lineHeight:LH*k+"px",border:"0",outline:"none",background:"transparent",color:"var(--tx)",borderRadius:9*k+"px",boxSizing:"border-box"})};
 let fin=false;
-const end=ok=>{if(fin)return;fin=true;ED=null;S.ed=null;const v=inp.value.trim();inp.remove();if(ok&&v){n.name=v;if(v!==old)save()}else n.name=old;render()};
+const end=ok=>{if(fin)return;fin=true;ED=null;S.ed=null;const v=trimRT(inp.value);inp.remove();if(ok&&strip(v).trim()){n.name=v;if(v!==old)save()}else n.name=old;render()};
 inp.addEventListener("input",()=>{n.name=inp.value;place();draw()});
 inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();end(true)}else if(e.key==="Escape"){e.preventDefault();end(false)}});
 inp.addEventListener("blur",()=>end(true));
@@ -721,10 +753,10 @@ h("label",null,"Rotation (°)",h("input",{type:"number",step:1,min:-180,max:180,
 ...imgBorderCtl(n),h("label",null,"Group",gsel),...(n.gid&&GR(n.gid)?[h("div",{style:"margin:-4px 0 12px"},h("button",{on:{click:ungroupSel}},"Remove from group"))]:[]))}
 function editNode(id){const n=N(id);if(!n)return;if(n.kind==="note")editNote(id);else if(n.kind==="image")cropOn(id);else renameNode(id)}
 function editNote(id){const n=N(id);if(!n||n.kind!=="note")return;if(ED&&ED.key===id)return;if(ED)ED.end(true);
-const old=n.name,inp=h("textarea",{value:n.name,rows:"1",wrap:"off","aria-label":"Edit note text (Ctrl+B / I / U to format)","data-rich":"1",spellcheck:"false",maxlength:"4000"});
+const old=n.name,inp=richBox(n.name,"Edit note text (Ctrl+B / I / U to format)");
 const place=()=>{const r=cv.getBoundingClientRect(),[a,b]=dim(n),k=S.k;Object.assign(inp.style,{position:"fixed",zIndex:30,left:(r.left+S.vx+(n.x-a)*k)+"px",top:(r.top+S.vy+(n.y-b)*k)+"px",width:Math.max(2*a*k,40)+"px",height:2*b*k+"px",fontSize:nfs(n)*k+"px",fontFamily:FF[n.ff||"sans"],fontWeight:n.fb?700:400,fontStyle:n.fi?"italic":"normal",textDecoration:n.fu?"underline":"none",textAlign:n.ta==="c"?"center":n.ta==="r"?"right":"left",lineHeight:nfs(n)*NLH*k+"px",padding:npy(n)*k+"px "+npx(n)*k+"px",margin:0,resize:"none",overflow:"hidden",whiteSpace:"pre",border:"0",outline:"1.5px solid var(--ac)",background:"transparent",color:n.color||(n.card?ink(mixHex(n.bg||T.nd,T.bg,n.ba==null?1:+n.ba)):"var(--tx)"),borderRadius:(n.card?(n.rd==null?8:+n.rd):6)*k+"px",boxSizing:"border-box"})};
 let fin=false;
-const end=ok=>{if(fin)return;fin=true;ED=null;S.ed=null;inp.remove();if(!n.name.trim()){S.d.nodes=S.d.nodes.filter(x=>x!==n);if(S.sel===id)S.sel=null;save();render();return}if(n.name!==old)save();render()};
+const end=ok=>{if(fin)return;fin=true;ED=null;S.ed=null;inp.remove();if(!strip(n.name).trim()){S.d.nodes=S.d.nodes.filter(x=>x!==n);if(S.sel===id)S.sel=null;save();render();return}if(n.name!==old)save();render()};
 inp.addEventListener("input",()=>{n.name=inp.value;place();draw()});
 inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"||(e.key==="Enter"&&(e.ctrlKey||e.metaKey))){e.preventDefault();end(true)}});
 inp.addEventListener("blur",()=>end(true));
@@ -810,7 +842,7 @@ h("div",{cls:"mu",style:"font-size:11px;margin-bottom:6px"},"Color"),
 h("div",{style:"display:flex;gap:6px;flex-wrap:wrap;align-items:center"},PAL.map(c=>h("button",{"aria-label":"Color "+c,title:c,style:"width:20px;height:20px;padding:0;border-radius:50%;background:"+c+";border:2px solid "+(n.color===c?"var(--tx)":"transparent"),on:{click:()=>{n.color=c;save();render()}}})),h("button",{on:{click:()=>{n.color="";save();render()}}},"auto")),...nodeStyleCtl([n],f=>{f(n);save();render()}));
 const gsel=h("select",{"aria-label":"Group",on:{change:e=>{const v=e.target.value;if(v==="__new"){groupSel();return}if(v)n.gid=v;else delete n.gid;save();render()}}},h("option",{value:""},"(none)"),G().map(g=>h("option",{value:g.id,selected:g.id===n.gid},g.name||"Untitled group")),h("option",{value:"__new"},"+ New group…"));
 const dl=h("datalist",{id:"tl"},["model","group","reference","strategy"].concat(types).filter((v,i,a)=>a.indexOf(v)===i).map(t=>h("option",{value:t})));
-p.append(dl,h("label",null,"Name · Shift+Enter new line · Ctrl+B / I / U format",h("textarea",{value:n.name,"data-rich":"1",rows:String(nlines(n).length),wrap:"off",style:"resize:none;overflow:hidden;white-space:pre",on:{input:e=>{n.name=e.target.value;e.target.rows=nlines(n).length;save();draw()},keydown:e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.target.blur()}}}})),
+p.append(dl,h("label",null,"Name · Shift+Enter new line · Ctrl+B / I / U format",(()=>{const b=richBox(n.name,"Name");Object.assign(b.style,{background:"var(--p2)",borderRadius:"6px",padding:"5px 9px",marginTop:"4px",whiteSpace:"pre",overflow:"hidden",minHeight:"1.5em",color:"var(--tx)",font:"inherit"});b.addEventListener("input",()=>{n.name=b.value;save();draw()});b.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();b.blur()}});return b})()),
 h("label",null,"Type",h("input",{list:"tl",value:n.type,on:{input:e=>{setType([n],e.target.value);save();draw();legend()}}})),
 h("label",null,"Group",gsel),...(n.gid&&GR(n.gid)?[h("div",{style:"margin:-4px 0 12px"},h("button",{on:{click:ungroupSel}},"Remove from group"))]:[]),h("label",null,"Notes",h("textarea",{rows:3,value:n.notes,on:{input:e=>{n.notes=e.target.value;save()}}})));p.append(ap);
 const ps=h("details",{open:""},h("summary",null,"Properties"));p.append(ps);
@@ -883,12 +915,25 @@ let lo=c(bx[0])-z(bx[0]);const hi=c(bx[bx.length-1])+z(bx[bx.length-1]),sum=bx.r
 if(gap<16){gap=16;lo=(lo+hi)/2-(sum+16*n1)/2}let pos=lo;
 bx.forEach(o=>{pos+=z(o);if(H)o.n.x=pos;else o.n.y=pos;pos+=z(o)+gap})}
 save();draw()}
-// formatting a selection inside a text box: wraps it in <b>/<i>/<u> (or removes the tag again)
-function fmtSel(ta,tag){const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd,o="<"+tag+">",c="</"+tag+">",sel=v.slice(a,b);let nv,na,nb;
-if(sel.length>=o.length+c.length&&sel.startsWith(o)&&sel.endsWith(c)){nv=v.slice(0,a)+sel.slice(o.length,sel.length-c.length)+v.slice(b);na=a;nb=b-o.length-c.length}
-else if(v.slice(a-o.length,a)===o&&v.slice(b,b+c.length)===c){nv=v.slice(0,a-o.length)+sel+v.slice(b+c.length);na=a-o.length;nb=na+sel.length}
-else{nv=v.slice(0,a)+o+sel+c+v.slice(b);na=a+o.length;nb=na+sel.length}
-ta.value=nv;ta.setSelectionRange(na,nb);ta.dispatchEvent(new Event("input",{bubbles:true}))}
+// Text with partial formatting is stored with invisible marker characters (U+2062 bold, U+2063 italic, U+2064 underline; each one switches the style on or off),
+// so typing a literal <b> stays literal. It is edited in a small visual box that shows the formatting itself.
+const trimRT=v=>{let m=/^([\u2062-\u2064]*)\s+/.exec(v);if(m)v=m[1]+v.slice(m[0].length);m=/\s+([\u2062-\u2064]*)$/.exec(v);if(m)v=v.slice(0,m.index)+m[1];return v};
+function legacyMarks(v){const M={b:"\u2062",i:"\u2063",u:"\u2064"};let p;do{p=v;v=v.replace(/<([biu])>([\s\S]*?)<\/\1>/gi,(m,k,t)=>M[k.toLowerCase()]+t+M[k.toLowerCase()])}while(v!==p);return v}
+function rtGet(el){let out="";const st={b:0,i:0,u:0},M={b:"\u2062",i:"\u2063",u:"\u2064"},sync=(b,i,u)=>{if(b!==st.b){out+=M.b;st.b=b}if(i!==st.i){out+=M.i;st.i=i}if(u!==st.u){out+=M.u;st.u=u}};
+const walk=(nd,b,i,u)=>{for(const c of nd.childNodes){if(c.nodeType===3){const t=c.nodeValue.replace(/\u00a0/g," ").replace(/[\u2062-\u2064]/g,"");if(t){sync(b,i,u);out+=t}}
+else if(c.nodeType===1){const t=c.nodeName,cs=c.style||{};if(t==="BR"){out+="\n";continue}
+const nb=b||t==="B"||t==="STRONG"||/^(bold|[6-9]00)$/.test(cs.fontWeight||"")?1:0,ni=i||t==="I"||t==="EM"||cs.fontStyle==="italic"?1:0,nu=u||t==="U"||/underline/.test(cs.textDecoration||cs.textDecorationLine||"")?1:0;
+if((t==="DIV"||t==="P")&&out&&!out.endsWith("\n"))out+="\n";walk(c,nb,ni,nu)}}};
+walk(el,0,0,0);sync(0,0,0);const lc=el.lastChild;if(lc&&lc.nodeName==="BR"&&/\n(?:[\u2062-\u2064]*)$/.test(out))out=out.replace(/\n([\u2062-\u2064]*)$/,"$1");return out}
+function rtSet(el,v){el.textContent="";const L=rich(v);L.forEach((ln,k)=>{if(k)el.append(document.createTextNode("\n"));ln.forEach(r=>{let nd=document.createTextNode(r.t);if(r.u){const e=document.createElement("u");e.append(nd);nd=e}if(r.i){const e=document.createElement("i");e.append(nd);nd=e}if(r.b){const e=document.createElement("b");e.append(nd);nd=e}el.append(nd)})});if(/\n$/.test(String(v).replace(/[\u2062-\u2064]/g,"")))el.append(document.createElement("br"))}
+function richBox(init,aria){const el=h("div",{contenteditable:"true",role:"textbox","aria-multiline":"true","aria-label":aria,"data-rich":"1",spellcheck:"false"});
+Object.defineProperty(el,"value",{get:()=>rtGet(el),set:v=>rtSet(el,v)});
+el.select=()=>{const r=document.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r)};
+el.setSelectionRange=(a,b)=>{const r=document.createRange();r.selectNodeContents(el);if(a>0||b<rtGet(el).length)r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r)};
+el.addEventListener("beforeinput",e=>{if(e.inputType==="insertParagraph"||e.inputType==="insertLineBreak"){e.preventDefault();document.execCommand("insertText",false,"\n")}});
+el.addEventListener("paste",e=>{e.preventDefault();const t=((e.clipboardData||window.clipboardData).getData("text/plain")||"").replace(/[\u2062-\u2064]/g,"").replace(/\r\n?/g,"\n");document.execCommand("insertText",false,t)});
+el.addEventListener("drop",e=>e.preventDefault());rtSet(el,init);return el}
+function fmtSel(el,tag){try{document.execCommand("styleWithCSS",false,false)}catch(e){}document.execCommand({b:"bold",i:"italic",u:"underline"}[tag])}
 (()=>{let cur=null;const mk=(t,tag,sty)=>{const b=h("button",{type:"button",title:{b:"Bold · Ctrl+B",i:"Italic · Ctrl+I",u:"Underline · Ctrl+U"}[tag],"aria-label":{b:"Bold",i:"Italic",u:"Underline"}[tag],style:"min-width:28px;"+sty},t);b.addEventListener("pointerdown",e=>e.preventDefault());b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",()=>{if(cur){fmtSel(cur,tag);cur.focus()}});return b},
 bar=h("div",{id:"rt",role:"toolbar","aria-label":"Format selected text",style:"position:fixed;z-index:60;display:none;gap:2px;padding:3px;background:var(--pop);border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)"},mk("B","b","font-weight:700"),mk("I","i","font-style:italic"),mk("U","u","text-decoration:underline"));
 document.body.append(bar);
