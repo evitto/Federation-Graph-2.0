@@ -18,7 +18,7 @@ No build step, no dependencies, no server. It is one `index.html` plus a few sma
 - **Bulk create** (one node per line, with a Columns box, default 1), **find & replace** across node names, properties and notes (use `\n` for a line break; a line left empty by a replacement is removed), undo / redo.
 - **PNG export** with four layouts (whole graph, selection only, selection highlighted in its group, selection highlighted in the whole graph), an optional legend and a transparent background. Save the file or copy the image to the clipboard.
 - **Projects** stored in your browser, with JSON import / export.
-- **Version history** for every project: automatic versions as you work, named versions on demand, restore to any version (your current state is kept first) and export any version as JSON. Open it with **History** on a project row.
+- **Version history** for every project: automatic versions as you work, named versions on demand, restore to any version (your current state is kept first) and export any version as JSON. Open it with **History** in the **⋯** menu of a project row.
 - **GitHub sync**, per project (see below).
 
 Press **?** in the app for the full list of shortcuts.
@@ -48,8 +48,8 @@ Everyone who collaborates needs write access to the repository and their own tok
 **Using it**
 
 - Turn on the **GitHub** switch at the end of a project's row. Off keeps the project local only. Nothing is uploaded or loaded by itself.
-- Press **Save to GitHub** on the row to upload the project. It is saved as `federation-graph/<id>.json`, with its images under `federation-graph/img/`, as one commit.
-- Press **Reload latest** to load the newest version from GitHub. The row and the project button show **⬇** when a newer version exists. The app only checks when you open the page or come back to the tab.
+- Press the **↑ (Save to GitHub)** icon on the row to upload the project. It is saved as `federation-graph/<id>.json`, with its images under `federation-graph/img/`, as one commit.
+- Press the **↓ (Reload latest)** icon to load the newest version from GitHub. The row and the project button show **⬇** when a newer version exists. The app only checks when you open the page or come back to the tab.
 - **Load from GitHub** adds projects that exist in the repository but not in your list yet.
 - If you both changed the same project, you choose: **Load theirs**, **Keep mine**, or **Save mine as a copy**.
 - Want it automatic? Tick **Settings → Auto-sync GitHub projects**. Changes then upload a few seconds after you stop editing, and other people's changes load by themselves. It is off by default.
