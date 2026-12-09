@@ -193,7 +193,7 @@ function dlJson(name,d){const u=URL.createObjectURL(new Blob([JSON.stringify(d,n
 function openSettings(){if($("pm"))return;const prev=document.activeElement;
 const close=()=>{document.removeEventListener("keydown",kh,true);ov.remove();if(prev&&prev.focus)prev.focus()};
 const kh=e=>{if(e.key==="Escape"&&!$("mdl")){e.preventDefault();e.stopPropagation();close()}};
-const tb=h("div",{style:"display:flex;gap:4px"}),setT=t=>{setTheme(t);try{localStorage.setItem("federationGraph.theme",t)}catch(e){}render();row()};
+const tb=h("div",{style:"display:flex;gap:4px"}),setT=t=>{setTheme(t);try{localStorage.setItem("federationGraph.theme",t)}catch(e){}render();row();cpaint()};
 const row=()=>tb.replaceChildren(h("button",{cls:S.theme==="dark"?"on":"",on:{click:()=>setT("dark")}},"Dark"),h("button",{cls:S.theme==="light"?"on":"",on:{click:()=>setT("light")}},"Light"));row();
 const pb=h("div",{style:"display:flex;gap:4px"}),setPF=v=>{S.pinFollow=v;try{localStorage.setItem("federationGraph.pinFollow",v?"1":"0")}catch(e){}pf()},
 pf=()=>pb.replaceChildren(h("button",{cls:!S.pinFollow?"on":"","aria-pressed":String(!S.pinFollow),title:"Pins stay where they are while you drag a node",on:{click:()=>setPF(false)}},"Stay"),h("button",{cls:S.pinFollow?"on":"","aria-pressed":String(!!S.pinFollow),title:"Pins move with the node's wire while you drag a node",on:{click:()=>setPF(true)}},"Follow")),
@@ -202,23 +202,45 @@ const tick=(txt,ttl,get,set)=>{const i=h("input",{type:"checkbox"});i.checked=!!
 [qi,qrow]=tick("In/out ports on nodes","Every node side gets one in and one out port; wires use them so you can see what comes in and what goes out",()=>S.ports,v=>{S.ports=v;try{localStorage.setItem("federationGraph.ports",v?"1":"0")}catch(e){}sp.disabled=!v;draw()}),
 [sp,srow]=tick("Spread wires that share a port","Unticked: wires on the same in or out port overlap. Ticked: they fan out side by side",()=>S.spread,v=>{S.spread=v;try{localStorage.setItem("federationGraph.spread",v?"1":"0")}catch(e){}draw()});sp.disabled=!S.ports;
 const[ai,arow]=tick("Auto-sync GitHub projects","Off (default): upload and load only when you press the buttons in Projects. On: changes upload a few seconds after you stop editing, and other people's changes load by themselves",()=>S.autoSync,v=>{S.autoSync=v;try{localStorage.setItem("federationGraph.autoSync",v?"1":"0")}catch(e){}if(v){GETAG="";ghTick();S.pj.list.forEach(m=>{if(m.gh&&m.dirty)ghQueue(m.id)})}});
+const cset=()=>{try{localStorage.setItem("federationGraph.canvas",JSON.stringify(S.cvs))}catch(e){}},
+ cin=(lab,fn)=>h("input",{type:"color","aria-label":lab,style:"width:34px;height:26px;padding:0;border:0;background:none;cursor:pointer",on:{input:e=>fn(e.target.value)}}),
+ bgIn=cin("Canvas background colour",v=>{S.cvs.bg[S.theme]=v;cset();bgApply();drawSoon()}),
+ pcIn=cin("Pattern colour",v=>{S.cvs.pc=v;cset();bgApply();pcA.disabled=false}),
+ bgR=h("button",{title:"Back to the default background for this theme",on:{click:()=>{S.cvs.bg[S.theme]="";cset();bgApply();drawSoon();cpaint()}}},"Reset"),
+ pcA=h("button",{title:"Use a colour that matches the theme",on:{click:()=>{S.cvs.pc="";cset();bgApply();cpaint()}}},"Auto"),
+ szV=h("span",{cls:"mu",style:"width:40px;text-align:right"}),pt=h("div",{style:"display:flex;gap:4px"}),cvT=h("span",{cls:"mu",style:"font-size:11px"}),
+ sz=h("input",{type:"range",min:8,max:80,step:2,"aria-label":"Pattern size",style:"width:130px;padding:0",on:{input:e=>{S.cvs.size=+e.target.value;szV.textContent=S.cvs.size+" px";cset();paintBg()}}}),
+ cl=(l,...c)=>h("div",{style:"display:flex;align-items:center;gap:8px;margin-top:8px"},h("span",{style:"flex:1;min-width:0"},l),c),
+ cpaint=()=>{const c=S.cvs,on=c.pat!=="none";bgIn.value=T.bg;pcIn.value=hexOk(c.pc)?c.pc:autoPc(0);sz.value=c.size;szV.textContent=c.size+" px";sz.disabled=pcIn.disabled=!on;pcA.disabled=!on||!hexOk(c.pc);cvT.textContent="· "+S.theme+" theme";
+ pt.replaceChildren(...[["none","None"],["dots","Dots"],["grid","Grid"]].map(([v,l])=>h("button",{cls:c.pat===v?"on":"","aria-pressed":String(c.pat===v),on:{click:()=>{c.pat=v;cset();paintBg();cpaint()}}},l)))},
+ cwrap=h("div",{style:"margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)"},h("div",{style:"display:flex;align-items:center;gap:6px"},h("b",null,"Canvas"),cvT),cl("Background",bgIn,bgR),cl("Pattern",pt),cl("Pattern size",sz,szV),cl("Pattern colour",pcIn,pcA));cpaint();
 const ov=h("div",{id:"pm",role:"dialog","aria-modal":"true","aria-label":"Settings"},h("div",{cls:"box",style:"width:min(420px,94vw)"},
 h("div",{style:"display:flex;align-items:center;margin-bottom:14px"},h("b",{style:"font-size:15px;flex:1"},"Settings"),h("button",{on:{click:close}},"Close")),
-h("div",{style:"display:flex;align-items:center;gap:10px"},h("span",{style:"flex:1"},"Theme"),tb),prow,qrow,srow,arow));
+h("div",{style:"display:flex;align-items:center;gap:10px"},h("span",{style:"flex:1"},"Theme"),tb),prow,qrow,srow,arow,cwrap));
 ov.addEventListener("pointerdown",e=>{if(e.target===ov)close()});document.body.append(ov);document.addEventListener("keydown",kh,true)}
 function openBulk(){if($("pm"))return;const prev=document.activeElement,close=()=>{document.removeEventListener("keydown",kh,true);ov.remove();if(prev&&prev.focus)prev.focus()},kh=e=>{if(e.key==="Escape"&&!$("mdl")){e.preventDefault();e.stopPropagation();close()}},
-ta=h("textarea",{rows:9,placeholder:"One node per line\nTower C Architecture\nTower C Structure | model\nShared Survey | reference",style:"width:100%;font-family:ui-monospace,Menlo,Consolas,monospace"}),
+ta=h("textarea",{rows:9,placeholder:"One node per line: name | type | description\nTower C Architecture\nTower C Structure | model\nShared Survey | reference | Used by all towers\nTower D | | only a description\n\nOr paste two columns from Excel or a table: name, description",style:"width:100%;font-family:ui-monospace,Menlo,Consolas,monospace"}),
 ty=h("input",{list:"btl",value:defType(),style:"width:100%"}),dl=h("datalist",{id:"btl"},typeList().map(t=>h("option",{value:t}))),cnt=h("span",{cls:"mu"}),co=h("input",{type:"number",min:1,max:200,step:1,value:1,"aria-label":"Columns",title:"How many columns to arrange the new nodes in (1 = a single vertical list)",style:"width:100%"}),
 colsN=()=>{const v=parseInt(co.value,10);return v>=1?Math.min(v,200):1},
-lines=()=>ta.value.split("\n").map(x=>x.trim()).filter(Boolean),
-go=()=>{const L=lines();if(!L.length)return;const r=cv.getBoundingClientRect(),cols=Math.min(colsN(),L.length),rows=Math.ceil(L.length/cols),cx=(r.width/2-S.vx)/S.k,cy=(r.height/2-S.vy)/S.k,dt=ty.value.trim()||defType(),
-ns=L.map((t,i)=>{const q=t.split("|").map(x=>x.trim());return node({name:q[0]||"New node",type:q[1]||dt,x:Math.round(cx+(i%cols-(cols-1)/2)*220),y:Math.round(cy+(Math.floor(i/cols)-(rows-1)/2)*70)})});
+hd=h("input",{type:"checkbox","aria-label":"First row is a header"}),det=h("div",{cls:"mu",style:"font-size:11px;margin-bottom:6px"}),hl=h("label",{style:"display:none;flex-direction:row;align-items:center;gap:6px"},hd,"First row is a header (skip it)"),dw=h("div",{style:"display:none;margin:0 0 10px"},det,hl),
+tsv=t=>{const R=[],n=t.length;let r=[],f="",st=true,i=0;const pf=()=>{r.push(f);f="";st=true},pr=()=>{pf();R.push(r);r=[]};
+while(i<n){const c=t[i];
+if(st&&c==='"'){let j=i+1,q="",ok=false;while(j<n){if(t[j]==='"'){if(t[j+1]==='"'){q+='"';j+=2;continue}ok=true;break}q+=t[j++]}
+if(ok&&(j+1>=n||"\t\n\r".includes(t[j+1]))){f=q;st=false;i=j+1;continue}}
+st=false;if(c==="\t"){pf();i++}else if(c==="\r")i++;else if(c==="\n"){pr();i++}else{f+=c;i++}}
+if(f!==""||r.length)pr();return R},
+items=()=>{const t=ta.value,sp=x=>{const q=(x||"").split("|").map(y=>y.trim());return{name:q[0],type:q[1],notes:q.slice(2).join(" | ")}};
+if(!t.includes("\t"))return t.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>sp(x));
+let R=tsv(t).map(r=>r.map(c=>c.trim())).filter(r=>r.some(Boolean));if(hd.checked)R=R.slice(1);
+return R.map(r=>{const o=sp(r[0]);return Object.assign(o,{notes:r[1]||o.notes,extra:r.slice(2).some(Boolean)})})},
+go=()=>{const L=items();if(!L.length)return;const r=cv.getBoundingClientRect(),cols=Math.min(colsN(),L.length),rows=Math.ceil(L.length/cols),cx=(r.width/2-S.vx)/S.k,cy=(r.height/2-S.vy)/S.k,dt=ty.value.trim()||defType(),
+ns=L.map((q,i)=>node({name:q.name||"New node",type:q.type||dt,notes:q.notes||"",x:Math.round(cx+(i%cols-(cols-1)/2)*220),y:Math.round(cy+(Math.floor(i/cols)-(rows-1)/2)*70)}));
 S.d.nodes.push(...ns);S.selL=null;S.from=null;setSel(new Set(ns.map(n=>n.id)));save();render();close();note(ns.length+" node"+(ns.length===1?"":"s")+" created")},
 ov=h("div",{id:"pm",role:"dialog","aria-modal":"true","aria-label":"Bulk create nodes"},h("div",{cls:"box",style:"width:min(460px,94vw)"},
 h("div",{style:"display:flex;align-items:center;margin-bottom:12px"},h("b",{style:"font-size:15px;flex:1"},"Bulk create nodes"),h("button",{on:{click:close}},"Close")),
-h("label",null,"Names, one per line (add “| type” to set a type on a line)",ta),h("div",{style:"display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px"},h("label",null,"Default type",ty,dl),h("label",null,"Columns",co)),
+h("label",null,"One node per line: Name | type | description (type and description are optional; leave the type empty with | |). Or paste two columns from Excel: A = name, B = description",ta),h("div",{style:"display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px"},h("label",null,"Default type",ty,dl),h("label",null,"Columns",co)),dw,
 h("div",{style:"display:flex;align-items:center;gap:8px"},cnt,h("span",{cls:"sp"}),h("button",{style:"background:var(--ac);color:var(--onAc);font-weight:600",title:"Ctrl+Enter",on:{click:go}},"Create"))));
-const upd=()=>{const n=lines().length,c=Math.min(colsN(),Math.max(n,1));cnt.textContent=n?n+" node"+(n===1?"":"s")+(n>1?" · "+c+" column"+(c===1?"":"s")+" × "+Math.ceil(n/c)+" row"+(Math.ceil(n/c)===1?"":"s"):""):""};ta.addEventListener("input",upd);co.addEventListener("input",upd);co.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go()}});ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();go()}});
+const upd=()=>{const R=items(),n=R.length,tb=ta.value.includes("\t"),wd=R.filter(r=>r.notes).length;dw.style.display=tb||wd?"block":"none";hl.style.display=tb?"flex":"none";det.textContent=tb?"Columns detected: A → name, B → description ("+wd+" of "+n+" row"+(n===1?"":"s")+" have one)"+(R.some(r=>r.extra)?" · columns after B are ignored":""):wd?wd+" of "+n+" node"+(n===1?"":"s")+" with a description":"";const c=Math.min(colsN(),Math.max(n,1));cnt.textContent=n?n+" node"+(n===1?"":"s")+(n>1?" · "+c+" column"+(c===1?"":"s")+" × "+Math.ceil(n/c)+" row"+(Math.ceil(n/c)===1?"":"s"):""):""};ta.addEventListener("input",upd);co.addEventListener("input",upd);hd.addEventListener("change",upd);co.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go()}});ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();go()}});
 ov.addEventListener("pointerdown",e=>{if(e.target===ov)close()});document.body.append(ov);document.addEventListener("keydown",kh,true);ta.focus()}
 function openFind(){if($("pm"))return;const prev=document.activeElement,sel=()=>S.sel?[S.sel]:[...S.ms],ns0=sel().length,close=()=>{document.removeEventListener("keydown",kh,true);ov.remove();if(prev&&prev.focus)prev.focus()},kh=e=>{if(e.key==="Escape"&&!$("mdl")){e.preventDefault();e.stopPropagation();close()}},
 ck=(t,on,dis)=>{const i=h("input",{type:"checkbox"});i.checked=on;i.disabled=!!dis;i.addEventListener("change",()=>upd());return[i,h("label",{style:"flex-direction:row;align-items:center;gap:6px;margin:0;color:var(--tx);font-size:12px"},i,t)]},
@@ -395,7 +417,17 @@ const walk=fw=>{const st=[id];while(st.length){const c=st.pop();S.d.links.forEac
 if(m!=="down")walk(true);if(m!=="up")walk(false);return o}
 const TH={dark:{nd:"#1e2328",ns:"#323a43",nt:"#dfe4e9",ln:"#3b444d",lt:"#7a848e",bg:"#15181c",sel:"#fff",ac:"#5fd4c8"},light:{nd:"#fff",ns:"#c5ced6",nt:"#1d252d",ln:"#a9b3bd",lt:"#5d6873",bg:"#f3f5f7",sel:"#111",ac:"#0b8a80"}};
 let T=TH.dark;
-function setTheme(t){S.theme=t;T=TH[t];document.documentElement.dataset.theme=t;}
+// canvas background: colour per theme, optional dot / grid pattern (UI setting, kept in this browser)
+const TH0={dark:TH.dark.bg,light:TH.light.bg},rgba=(c,a)=>{const n=parseInt(c.slice(1),16);return"rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")"};
+function loadCanvas(){const c={bg:{dark:"",light:""},pat:"none",size:24,pc:""};try{const o=JSON.parse(localStorage.getItem("federationGraph.canvas")||"{}");if(o.bg)for(const k of["dark","light"])if(hexOk(o.bg[k]))c.bg[k]=o.bg[k];if(["dots","grid"].includes(o.pat))c.pat=o.pat;const z=+o.size;if(z>=8&&z<=80)c.size=Math.round(z);if(hexOk(o.pc))c.pc=o.pc}catch(e){}return c}
+const lumOf=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255},autoPc=a=>lumOf(T.bg)<.5?(a?"rgba(255,255,255,.16)":"#ffffff"):(a?"rgba(0,0,0,.13)":"#000000");
+function paintBg(){const c=S.cvs;if(!c||!cv)return;cv.style.backgroundColor=T.bg;cv.dataset.pat=c.pat;const sz=c.size*(S.k||1);
+if(c.pat==="none"||!(sz>=6)){cv.style.backgroundImage="none";return}
+const col=hexOk(c.pc)?c.pc:autoPc(1),x=S.vx||0,y=S.vy||0;
+if(c.pat==="dots"){const r=Math.max(.8,Math.min(2.4,1.2*(S.k||1)));cv.style.backgroundImage="radial-gradient(circle,"+col+" "+r+"px,transparent "+(r+.6)+"px)";cv.style.backgroundSize=sz+"px "+sz+"px";cv.style.backgroundPosition=(x-sz/2)+"px "+(y-sz/2)+"px"}
+else{cv.style.backgroundImage="linear-gradient("+col+" 1px,transparent 1px),linear-gradient(90deg,"+col+" 1px,transparent 1px)";cv.style.backgroundSize=sz+"px "+sz+"px";cv.style.backgroundPosition=x+"px "+y+"px"}}
+function bgApply(){const c=S.cvs;if(!c)return;for(const k in TH0)TH[k].bg=hexOk(c.bg[k])?c.bg[k]:TH0[k];paintBg()}
+function setTheme(t){S.theme=t;T=TH[t];document.documentElement.dataset.theme=t;bgApply()}
 const mc=document.createElement("canvas").getContext("2d");
 // rich text: partial bold / italic / underline inside a node or note's text, stored as invisible marker characters (see "Text with partial formatting" below)
 const RT=new Map,strip=t=>String(t==null?"":t).replace(/[\u2062-\u2064]/g,"");
@@ -496,7 +528,7 @@ rich(n.name).forEach((ln,i)=>spans(ln,tx,n.y-b+py+fs*NLH*i+fs*.98).forEach(sp=>t
 let DX=null,rq=0;const OV={tmp:null,box:null};
 const lodKey=()=>(S.k<.2?2:S.k<.45?1:0)*2+(S.k>=.9?1:0);
 function drawSoon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
-function applyView(){vp.setAttribute("transform","translate("+S.vx+" "+S.vy+") scale("+S.k+")")}
+function applyView(){vp.setAttribute("transform","translate("+S.vx+" "+S.vy+") scale("+S.k+")");paintBg()}
 // pan / zoom: just move the existing drawing; rebuild only when new content scrolls into view or the detail level changes
 function viewChanged(){applyView();const X=DX;if(!X||X.key!==lodKey()||X.nocull!==!!S.nocull){drawSoon();return}if(X.cull){const R=cv.getBoundingClientRect(),k=S.k;if(-S.vx/k<X.vw.x0||-S.vy/k<X.vw.y0||(R.width-S.vx)/k>X.vw.x1||(R.height-S.vy)/k>X.vw.y1)drawSoon()}}
 function mkCtx(){const q=S.q.toLowerCase(),SS=new Set(S.sel?[S.sel]:S.ms),X={q,SS,foc:SS.size?new Set([...SS].flatMap(i=>[...nb(i)])):null,W:SS.size?new Set:(S.wl.size>1?S.wl:new Set(S.selL?[S.selL]:[])),ge:new Map,le:new Map,ne:new Map,grp:linkGroups(),nocull:!!S.nocull,key:lodKey()};
@@ -1159,7 +1191,7 @@ rz.addEventListener("pointerup",()=>{if(!rd)return;rd=false;rz.classList.remove(
 rz.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();keepW(setW(aside.getBoundingClientRect().width+(e.key==="ArrowLeft"?20:-20)))}});
 try{S.curve=localStorage.getItem("federationGraph.curve")==="1"}catch(e){}try{S.pinFollow=localStorage.getItem("federationGraph.pinFollow")==="1"}catch(e){}S.ports=true;try{S.ports=localStorage.getItem("federationGraph.ports")!=="0"}catch(e){}S.spread=false;try{S.spread=localStorage.getItem("federationGraph.spread")==="1"}catch(e){}S.autoSync=false;try{S.autoSync=localStorage.getItem("federationGraph.autoSync")==="1"}catch(e){}S.wl=S.wl||new Set();S.gl=new Set();S.wt=false;S.st="all";S.crop=null;try{new ResizeObserver(()=>drawSoon()).observe(cv)}catch(e){}
 try{const r=localStorage.getItem("federationGraph.reach");if(RM.includes(r))S.reach=r}catch(e){}
-let th=matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";try{const v=localStorage.getItem("federationGraph.theme");if(v)th=v==="light"?"light":"dark"}catch(e){}setTheme(th);
+let th=matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";try{const v=localStorage.getItem("federationGraph.theme");if(v)th=v==="light"?"light":"dark"}catch(e){}S.cvs=loadCanvas();setTheme(th);
 S.d=load();requestAnimationFrame(()=>{fit();save();render()});
 </script><script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>
