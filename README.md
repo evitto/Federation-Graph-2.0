@@ -10,7 +10,7 @@ No build step, no dependencies, no server. It is one `index.html` plus a few sma
 
 - **Nodes** with types, colours, groups, a badge, and per-node appearance (background and text colour, alignment, bold / italic / underline).
 - **Rich text:** select part of a node's or note's text while editing and press Ctrl+B / I / U (or use the small B I U bar above the text box) to make just those characters bold, italic or underlined. You see the formatting as you edit, and anything you type, including a literal `<b>`, stays exactly as typed.
-- **Notes** (floating text) and **images** (drop, paste or add; crop, resize, rotate, name them, and give them a border with its own thickness, colour and line type).
+- **Notes** (floating text) and **images** (drop, paste or add; crop, resize, rotate, name them, and give them a border with its own thickness, colour and line type; select several images to set width, rotation and border for all of them at once).
 - **Wires** that are curved or straight, with labels, custom colours, pins to reshape them, and an in / out port on every side of a node.
 - **Selection tools** for nodes, notes, images, wires and groups, plus a *Filter selection* button for dropping items from a selection.
 - **Export nodes / Import nodes** (header buttons): **Export nodes** offers two formats. *JSON* saves the selected nodes with their links, groups, type colours and images, and **Import nodes** adds them to any other project. *CSV* is a spreadsheet file with three columns, Node, Type and Description (the node's Notes), for the selected nodes, or for all nodes when nothing is selected. There is no CSV import.
