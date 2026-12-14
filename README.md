@@ -2,7 +2,7 @@
 
 A single-page editor for drawing federation graphs: nodes, notes, images and the wires between them. It runs entirely in the browser, saves projects automatically, and can optionally sync projects to this GitHub repository so a team can work on the same graph.
 
-No build step, no dependencies, no server. It is one `index.html` plus a few small files.
+No build step, no dependencies, no server. Plain HTML, one stylesheet and a handful of small scripts in `src/`.
 
 **Live site:** `https://<your-username>.github.io/<repo-name>/`
 
@@ -71,10 +71,32 @@ Projects and their version history live in your browser's local storage, per bro
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The whole app |
+| `index.html` | Page markup; loads the stylesheet and scripts below |
+| `src/styles.css` | All styling |
+| `src/*.js` | The app, one concern per file (see below) |
 | `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Lets the site be installed like an app |
-| `sw.js` | Offline support (network first, cache as a fallback) |
+| `sw.js` | Offline support (network first, cache as a fallback). Add new files to its `SHELL` list and bump `CACHE` |
 | `LICENSE` | MIT licence |
+
+## Code layout
+
+Plain scripts that share one global scope, loaded in the order below (so it still opens straight from disk). Functions may call forward into later files; top-level code may only use earlier ones.
+
+| File | Holds |
+| --- | --- |
+| `core.js` | State `S`, DOM helpers, node model, sample graph, colour helpers |
+| `prefs.js` | Display settings kept in the browser (one place for the keys) |
+| `groups.js`, `layout.js` | Group tree and boxes; automatic layout |
+| `store.js` | Projects, images, undo / redo, JSON validation (`norm`), loading |
+| `dialogs.js` | Settings, Bulk create, Find & replace |
+| `github.js`, `history.js` | GitHub sync; version history |
+| `theme.js`, `richtext.js` | Theme and canvas background; B / I / U text markers |
+| `wires.js`, `view.js` | Pins, ports and wire geometry; drawing, pan / zoom, drag redraw |
+| `interaction.js` | Pointer input, selection, duplicate |
+| `controls.js`, `panel.js`, `align.js`, `editors.js` | Side panel and its controls; alignment; text editor and selection filter |
+| `toolbar.js`, `png.js` | Toolbar, images, node export / import; PNG export |
+| `shortcuts.js`, `wiring.js`, `resizer.js` | Keyboard shortcuts; header buttons and file inputs; side panel resizing |
+| `boot.js` | Start-up. Must stay last |
 
 ## Browser support
 

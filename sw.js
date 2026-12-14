@@ -1,6 +1,39 @@
 // Offline support: always try the network first (so updates show up straight away), fall back to the cache.
-const CACHE = "federation-graph-v1";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const CACHE = "federation-graph-v3";
+const SHELL = [
+  "./",
+  "index.html",
+  "src/styles.css",
+  "src/core.js",
+  "src/prefs.js",
+  "src/groups.js",
+  "src/layout.js",
+  "src/store.js",
+  "src/dialogs.js",
+  "src/github.js",
+  "src/history.js",
+  "src/theme.js",
+  "src/richtext.js",
+  "src/wires.js",
+  "src/view.js",
+  "src/interaction.js",
+  "src/controls.js",
+  "src/panel.js",
+  "src/align.js",
+  "src/editors.js",
+  "src/toolbar.js",
+  "src/png.js",
+  "src/shortcuts.js",
+  "src/wiring.js",
+  "src/resizer.js",
+  "src/mind.js",
+  "src/boot.js",
+  "manifest.webmanifest",
+  "icon.svg",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png"
+];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
