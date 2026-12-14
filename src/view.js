@@ -36,7 +36,7 @@ if(S.dropG)gs.add(S.dropG);if(X.prevDrop&&X.prevDrop!==S.dropG)gs.add(X.prevDrop
 const swap=(map,id,el,keep,lay)=>{const old=map.get(id),ae=document.activeElement;if(old&&old.isConnected){if(el){const had=ae&&old.contains(ae);old.replaceWith(el);if(had)try{el.focus({preventScroll:true})}catch(e){}}else old.remove()}else if(el&&keep)(lay||vp).append(el);if(el)map.set(id,el);else map.delete(id)};
 gs.forEach(id=>{const g=GR(id);if(g)swap(X.ge,id,bGroup(g,X),false,LY.o)});ls.forEach(l=>swap(X.le,l.id,bLink(l,X),true,LY.w));nodes.forEach(n=>swap(X.ne,n.id,bNode(n,X),true,nlay(n)));return true})}
 function moveDraw(ids){if(!patchMoved(ids))drawSoon()}
-function draw(){if(rq){cancelAnimationFrame(rq);rq=0}ixScope(draw0)}
+function draw(){if(rq){cancelAnimationFrame(rq);rq=0}ixScope(draw0);if(S.mm)mmDraw()}
 let LY=null;const nlay=n=>n.kind==="note"?LY.t:n.kind?LY.o:LY.n;
 function draw0(){buildPorts();const ae=document.activeElement,fe=ae&&ae.closest&&vp.contains(ae)?ae.closest("[data-id]"):null,fid=fe?fe.dataset.id:null;vp.replaceChildren();applyView();
 const X=mkCtx(),SS=X.SS;DX=X;OV.tmp=null;OV.box=null;

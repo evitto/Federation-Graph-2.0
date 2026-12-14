@@ -1,5 +1,5 @@
 // Offline support: always try the network first (so updates show up straight away), fall back to the cache.
-const CACHE = "federation-graph-v2";
+const CACHE = "federation-graph-v3";
 const SHELL = [
   "./",
   "index.html",
@@ -26,6 +26,7 @@ const SHELL = [
   "src/shortcuts.js",
   "src/wiring.js",
   "src/resizer.js",
+  "src/mind.js",
   "src/boot.js",
   "manifest.webmanifest",
   "icon.svg",
