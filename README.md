@@ -10,7 +10,7 @@ Runs in your browser. No install and no account.
 
 ## What it does
 
-- **Two views**, switched at the top: **Node** (free-form canvas) and **Mind** (a mind map built from the same links; it never moves your Node view positions). In Mind view, **Tab** adds a child, **Enter** adds a sibling, double-click or **F2** renames, **Space** folds a branch, **Center** makes the selected node the root, and the **PNG** button exports the mind map.
+- **Two views**, switched at the top: **Node** (free-form canvas) and **Mind**, a 3D graph of the same nodes and links, like Obsidian's graph view. Drag to rotate, scroll to zoom, Shift-drag to pan, drag a node to pull it around, hover to light up a node and its neighbours. Node size follows the number of connections and colour follows the type. **Tab** adds a child, **Enter** adds a sibling, double-click or **F2** renames, **Space** toggles auto-spin, **Focus** centres the selected node, **Forces** tunes repel, link distance, link force and centre force, and **PNG** saves the current view. The layout lives only in this view: it never moves your Node view positions and is not saved in the project.
 - **Nodes** with types, colours, groups, a badge, and per-node appearance (background and text colour, alignment, bold / italic / underline).
 - **Rich text:** select part of a node's or note's text while editing and press Ctrl+B / I / U (or use the small B I U bar above the text box) to make just those characters bold, italic or underlined. You see the formatting as you edit, and anything you type, including a literal `<b>`, stays exactly as typed.
 - **Notes** (floating text) and **images** (drop, paste or add; crop, resize, rotate, name them, and give them a border with its own thickness, colour and line type; select several images to set width, rotation and border for all of them at once).
@@ -100,7 +100,7 @@ Plain scripts that share one global scope, loaded in the order below (so it stil
 | `controls.js`, `panel.js`, `align.js`, `editors.js` | Side panel and its controls; alignment; text editor and selection filter |
 | `toolbar.js`, `png.js` | Toolbar, images, node export / import; PNG export |
 | `shortcuts.js`, `wiring.js`, `resizer.js` | Keyboard shortcuts; header buttons and file inputs; side panel resizing |
-| `mind.js` | Mind view: tree layout built from the links, folding, add / rename, PNG of the mind map |
+| `mind.js` | Mind view: 3D force-directed graph drawn on a canvas (physics, projection, input), add / rename, PNG |
 | `boot.js` | Start-up. Must stay last (`mind.js` loads just before it) |
 
 ## Browser support
