@@ -4,11 +4,13 @@ A single-page editor for drawing federation graphs: nodes, notes, images and the
 
 No build step, no dependencies, no server. Plain HTML, one stylesheet and a handful of small scripts in `src/`.
 
-**Live site:** `https://<your-username>.github.io/<repo-name>/`
+[![Open Federation Graph](docs/open-federation-graph.svg)](https://evitto.github.io/Federation-Graph-2.0/)
+
+Runs in your browser. No install and no account.
 
 ## What it does
 
-- **Two views**, switched at the top: **Node** (free-form canvas) and **Mind** (a mind map built from the same links, with foldable branches; it does not move your Node view positions).
+- **Two views**, switched at the top: **Node** (free-form canvas) and **Mind** (a mind map built from the same links; it never moves your Node view positions). In Mind view, **Tab** adds a child, **Enter** adds a sibling, double-click or **F2** renames, **Space** folds a branch, **Center** makes the selected node the root, and the **PNG** button exports the mind map.
 - **Nodes** with types, colours, groups, a badge, and per-node appearance (background and text colour, alignment, bold / italic / underline).
 - **Rich text:** select part of a node's or note's text while editing and press Ctrl+B / I / U (or use the small B I U bar above the text box) to make just those characters bold, italic or underlined. You see the formatting as you edit, and anything you type, including a literal `<b>`, stays exactly as typed.
 - **Notes** (floating text) and **images** (drop, paste or add; crop, resize, rotate, name them, and give them a border with its own thickness, colour and line type; select several images to set width, rotation and border for all of them at once).
@@ -16,7 +18,8 @@ No build step, no dependencies, no server. Plain HTML, one stylesheet and a hand
 - **Selection tools** for nodes, notes, images, wires and groups (with several items selected, the side panel has a **Properties** tab and a **Selection** tab that lists them), plus a *Filter selection* button for dropping items from a selection.
 - **Export nodes / Import nodes** (header buttons): **Export nodes** offers two formats. *JSON* saves the selected nodes with their links, groups, type colours and images, and **Import nodes** adds them to any other project. *CSV* is a spreadsheet file with three columns, Node, Type and Description (the node's Notes), for the selected nodes, or for all nodes when nothing is selected. There is no CSV import.
 - **Alignment shortcuts** like other board apps: Alt+A left, Alt+H horizontal centers, Alt+D right, Alt+W top, Alt+V vertical centers, Alt+S bottom, Alt+Shift+H / V distribute (Option on Mac).
-- **Bulk create** (one node per line, with a Columns box, default 1). Paste two columns from Excel or a table and column A becomes the node name and column B its description (the node's Notes); a "first row is a header" box skips a header row. Typing works too: `Name | type | description` on each line, with the type and description optional (`Name | | description` skips the type), **find & replace** across node names, properties and notes (use `\n` for a line break; a line left empty by a replacement is removed), undo / redo.
+- **Bulk create:** one node per line, with a **Columns** box (default 1) for the layout. Type `Name | type | description` (type and description are optional; `Name | | description` skips the type), or paste two columns from Excel or a table: column A becomes the node name and column B its description (the node's Notes). A "first row is a header" box skips a header row.
+- **Find & replace** across node names, properties and notes (Ctrl+H; use `\n` for a line break; a line left empty by a replacement is removed), plus undo / redo.
 - **PNG export** with four layouts (whole graph, selection only, selection highlighted in its group, selection highlighted in the whole graph), an optional legend and a transparent background. Save the file or copy the image to the clipboard.
 - **Canvas look** (Settings): background colour for each theme, plus an optional dot or grid pattern with its own size and colour. The pattern moves and zooms with the canvas. These are display settings for your browser, they are not saved in projects, and the pattern is not drawn into PNG exports (the background colour is).
 - **Projects** stored in your browser, with JSON import / export.
@@ -27,10 +30,10 @@ Press **?** in the app for the full list of shortcuts.
 
 ## Publish it on GitHub Pages
 
-1. Create a repository and upload everything in this folder to its root (`index.html` must be at the top level).
+1. Create a repository and upload everything in this folder to its root, including the `src/` folder (`index.html` must be at the top level).
 2. Go to **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and save.
-4. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
+4. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`. For this repository that is <https://evitto.github.io/Federation-Graph-2.0/>.
 
 To try it on your own computer, just open `index.html` in a browser. (Sync and offline install need the `https` site.)
 
@@ -76,6 +79,7 @@ Projects and their version history live in your browser's local storage, per bro
 | `src/*.js` | The app, one concern per file (see below) |
 | `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Lets the site be installed like an app |
 | `sw.js` | Offline support (network first, cache as a fallback). Add new files to its `SHELL` list and bump `CACHE` |
+| `docs/` | Images used by this readme (the app does not need them) |
 | `LICENSE` | MIT licence |
 
 ## Code layout
@@ -96,7 +100,8 @@ Plain scripts that share one global scope, loaded in the order below (so it stil
 | `controls.js`, `panel.js`, `align.js`, `editors.js` | Side panel and its controls; alignment; text editor and selection filter |
 | `toolbar.js`, `png.js` | Toolbar, images, node export / import; PNG export |
 | `shortcuts.js`, `wiring.js`, `resizer.js` | Keyboard shortcuts; header buttons and file inputs; side panel resizing |
-| `boot.js` | Start-up. Must stay last |
+| `mind.js` | Mind view: tree layout built from the links, folding, add / rename, PNG of the mind map |
+| `boot.js` | Start-up. Must stay last (`mind.js` loads just before it) |
 
 ## Browser support
 
